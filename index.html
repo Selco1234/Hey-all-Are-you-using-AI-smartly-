@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SELCO AI Quiz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --green: #1B4332; --green-mid: #2D6A4F; --green-light: #52B788;
+  --green-pale: #B7E4C7; --green-cream: #D8F3DC;
+  --amber: #F59E0B; --amber-bg: #FEF3C7;
+  --red: #DC2626; --red-bg: #FEE2E2;
+  --bg: #F4F7F5; --card: #fff; --text: #111827;
+  --muted: #6B7280; --border: #E5E7EB;
+}
+body {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; display: flex;
+  align-items: flex-start; justify-content: center;
+  padding: 2rem 1rem 5rem;
+}
+.wrap { width: 100%; max-width: 680px; }
+
+/* HEADER */
+.header {
+  background: var(--green); border-radius: 20px;
+  padding: 2rem; margin-bottom: 1.5rem;
+  position: relative; overflow: hidden;
+}
+.header::before {
+  content: ''; position: absolute; top: -50px; right: -50px;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(82,183,136,0.18);
+}
+.header-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--green-light);
+  margin-bottom: 6px; position: relative; z-index: 1;
+}
+.header h1 {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size:23px; font-weight: 800;
+  color: #fff; line-height: 1.2; margin-bottom: 8px;
+  position: relative; z-index: 1;
+}
+.header h1 span { color: var(--green-pale); }
+.header p { font-size:11.5px; color: #95C9A8; line-height: 1.5; position: relative; z-index: 1; }
+.header-pills { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill {
+  font-size: 11px; font-weight: 500; padding: 4px 12px; border-radius: 20px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(183,228,199,0.3); color: var(--green-pale);
+}
+
+/* PROGRESS */
+.progress-wrap { margin-bottom: 1.25rem; }
+.progress-top { display: flex; justify-content: space-between; font-size:10.5px; color: var(--muted); margin-bottom: 6px; }
+.progress-bar { height: 5px; background: #D1FAE5; border-radius: 5px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--green-mid); border-radius: 5px; transition: width 0.4s ease; }
+
+/* CARD */
+.q-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 1.75rem; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.uc-badge {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+  padding: 4px 12px; border-radius: 6px;
+  background: var(--green); color: var(--green-pale);
+}
+.sec-badge {
+  font-size: 10px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+  background: #F3F4F6; color: var(--muted); border: 1px solid var(--border);
+}
+.multi-badge {
+  font-size: 10px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+  background: var(--amber-bg); color: #92400E; border: 1px solid #FCD34D;
+}
+
+.q-text {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size:13.5px; font-weight: 700;
+  color: var(--text); line-height: 1.55; margin-bottom: 1.25rem;
+}
+.q-text strong { color: var(--green-mid); }
+
+/* OPTIONS */
+.options { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 13px; background: #F9FAFB;
+  border: 1.5px solid var(--border); border-radius: 11px;
+  cursor: pointer; text-align: left; width: 100%;
+  font-size:12px; font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  color: var(--text); line-height: 1.5;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.opt:hover:not(:disabled):not(.correct):not(.picked):not(.dim) {
+  border-color: var(--green-light); background: #F0FDF4; transform: translateY(-1px);
+}
+.opt:disabled { cursor: default; transform: none !important; }
+
+.opt-ind {
+  flex-shrink: 0; width: 22px; height: 22px;
+  background: #E5E7EB; color: var(--muted);
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 1px; transition: all 0.15s;
+}
+.single-q .opt-ind { border-radius: 50%; }
+.multi-q  .opt-ind { border-radius: 5px; border: 2px solid #D1D5DB; background: #fff; }
+
+.opt:hover:not(:disabled):not(.correct):not(.picked):not(.dim) .opt-ind {
+  background: var(--green-light); color: #fff; border-color: var(--green-light);
+}
+.opt.selected { border-color: var(--green-mid); background: #F0FDF4; }
+.opt.selected .opt-ind { background: var(--green-mid); color: #fff; border-color: var(--green-mid); }
+
+.opt.correct { background: #F0FDF4; border-color: var(--green-light); color: #14532D; }
+.opt.correct .opt-ind { background: var(--green-mid); color: #fff; border-color: var(--green-mid); }
+.opt.picked  { background: #fff; border-color: #9CA3AF; color: var(--muted); }
+.opt.picked .opt-ind { background: #6B7280; color: #fff; border-color: #6B7280; }
+.opt.dim     { opacity: 0.4; }
+.fine-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  background: var(--green-pale); color: var(--green); white-space: nowrap;
+}
+.you-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.5px;
+  background: #E5E7EB; color: var(--muted); white-space: nowrap;
+}
+
+/* SUBMIT */
+.submit-btn {
+  display: block; width: 100%; margin-top: 12px; padding: 12px;
+  background: var(--green-mid); color: #fff; border: none; border-radius: 11px;
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; font-size:12.5px;
+  cursor: pointer; transition: all 0.2s; opacity: 0.4; pointer-events: none;
+}
+.submit-btn.active { opacity: 1; pointer-events: auto; }
+.submit-btn.active:hover { background: var(--green); }
+
+/* FEEDBACK */
+.feedback {
+  margin-top: 14px; padding: 12px 15px; border-radius: 11px;
+  font-size:11.5px; line-height: 1.6; border-left: 4px solid;
+}
+.feedback.good    { background: #F0FDF4; border-color: var(--green-light); color: #14532D; }
+.feedback.partial { background: var(--amber-bg); border-color: var(--amber); color: #78350F; }
+.feedback.bad     { background: var(--red-bg); border-color: var(--red); color: #7F1D1D; }
+.feedback strong  { font-weight: 700; }
+
+/* BEST PRACTICE — pre / AI / post */
+.bestnote {
+  margin-top: 10px; padding: 14px 16px; border-radius: 12px;
+  background: var(--green-cream); border: 1px solid var(--green-pale);
+}
+.bestnote .bn-head {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--green-mid);
+  margin-bottom: 10px;
+}
+.bn-step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 9px; }
+.bn-step:last-child { margin-bottom: 0; }
+.bn-num {
+  flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--green-mid); color: #fff; font-size: 10.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.bn-step.ai .bn-num { background: var(--green); }
+.bn-body { font-size:11px; line-height: 1.55; color: #14532D; }
+.bn-label {
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+  font-size: 10.5px; color: var(--green-mid); margin-right: 4px;
+}
+.bn-body b { font-weight: 700; }
+
+/* DETAILED PROMPT */
+.promptbox {
+  margin-top: 10px; padding: 12px 15px; border-radius: 12px;
+  background: #0F2A20; color: #C6E9D4;
+  font-size:11px; line-height: 1.6;
+}
+.promptbox .pb-head {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size: 10.5px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase; color: var(--green-light);
+  margin-bottom: 6px;
+}
+.promptbox .pb-text { font-style: italic; color: #E4F5EA; }
+
+/* NEXT */
+.next-btn {
+  display: block; width: 100%; margin-top: 12px; padding: 13px;
+  background: var(--green); color: var(--green-pale); border: none; border-radius: 11px;
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; font-size:12.5px;
+  cursor: pointer; transition: background 0.2s;
+}
+.next-btn:hover { background: var(--green-mid); }
+
+/* START SCREEN */
+.start-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 2rem; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.start-card h2 {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size:16px; font-weight: 700;
+  color: var(--text); margin-bottom: 10px;
+}
+.start-card p { font-size:12px; color: var(--muted); line-height: 1.65; margin-bottom: 12px; }
+.pre-post-strip {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: var(--green-cream); border: 1px solid var(--green-pale);
+  border-radius: 12px; padding: 12px 14px; margin-bottom: 1.25rem;
+  font-size:11px; color: #14532D; font-weight: 500;
+}
+.pp-chip { background: #fff; border: 1px solid var(--green-pale); border-radius: 8px; padding: 4px 10px; font-weight: 700; }
+.pp-arrow { color: var(--green-mid); font-weight: 700; }
+.topic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.5rem; }
+.topic-item {
+  padding: 9px 12px; border-radius: 10px; font-size:10.5px; font-weight: 500;
+  border: 1px solid var(--border); line-height: 1.4; background: #F9FAFB;
+}
+.start-btn {
+  display: block; width: 100%; padding: 14px; background: var(--green);
+  color: var(--green-pale); border: none; border-radius: 11px;
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; font-size:13px;
+  cursor: pointer; transition: background 0.2s;
+}
+.start-btn:hover { background: var(--green-mid); }
+
+/* SCORE */
+.score-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+  padding: 2rem; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.score-top { text-align: center; margin-bottom: 1.5rem; }
+.score-circle {
+  width: 100px; height: 100px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  margin: 0 auto 12px;
+}
+.score-num { font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size:28px; font-weight: 800; line-height: 1; }
+.score-denom { font-size:10.5px; font-weight: 500; opacity: 0.7; }
+.score-name { font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size:19.5px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+.score-desc { font-size:12px; color: var(--muted); line-height: 1.6; max-width: 440px; margin: 0 auto; }
+.score-partial-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; font-style: italic; }
+
+.section-title {
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--muted);
+  padding-top: 1.5rem; margin-top: 1.5rem; margin-bottom: 10px;
+  border-top: 1px solid var(--border);
+}
+.takeaway-row {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 9px 12px; border-radius: 10px; background: #F9FAFB;
+  border: 1px solid var(--border); margin-bottom: 7px;
+  font-size:11px; color: var(--text); line-height: 1.55;
+}
+.t-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-light); flex-shrink: 0; margin-top: 4px; }
+
+/* CHEAT TABLE */
+.cheat { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.cheat-row { display: grid; grid-template-columns: 1.2fr 0.85fr 1.3fr 1.5fr; font-size: 11.5px; }
+.cheat-row:nth-child(even) { background: #F9FAFB; }
+.cheat-row.head { background: var(--green); color: var(--green-pale); font-weight: 700; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; }
+.cheat-cell { padding: 9px 11px; line-height: 1.4; border-bottom: 1px solid var(--border); }
+.cheat-row:last-child .cheat-cell { border-bottom: none; }
+.cheat-cell.tool { font-weight: 700; color: var(--green-mid); }
+.cheat-row.head .cheat-cell.tool { color: var(--green-pale); }
+.cheat-cell.prompt { font-style: italic; color: var(--muted); }
+.cheat-row.head .cheat-cell.prompt { font-style: normal; color: var(--green-pale); }
+
+/* FREE vs PAID */
+.fp { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.fp-row { display: grid; grid-template-columns: 0.7fr 1.3fr 1.3fr; font-size: 11.5px; }
+.fp-row:nth-child(even) { background: #F9FAFB; }
+.fp-row.head { background: var(--green); color: var(--green-pale); font-weight: 700; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; }
+.fp-cell { padding: 9px 11px; line-height: 1.45; border-bottom: 1px solid var(--border); }
+.fp-row:last-child .fp-cell { border-bottom: none; }
+.fp-cell.tool { font-weight: 700; color: var(--green-mid); }
+.fp-row.head .fp-cell.tool { color: var(--green-pale); }
+.fp-cell.free strong, .fp-cell.paid strong { font-weight: 700; }
+.fp-tag-free { display:inline-block; font-size:9.5px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; color:#065F46; background:#D1FAE5; border-radius:5px; padding:1px 6px; margin-right:5px; }
+.fp-tag-paid { display:inline-block; font-size:9.5px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; color:#92400E; background:var(--amber-bg); border-radius:5px; padding:1px 6px; margin-right:5px; }
+
+/* ILLUSTRATION */
+.illus {
+  background: #FBF8EF; border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px; overflow: hidden;
+}
+.illus svg { width: 100%; height: auto; display: block; }
+
+/* NON-NEGOTIABLES — deliberately set apart from the green palette */
+.nonneg {
+  margin-top: 2rem; border: 3px solid var(--amber); border-radius: 18px;
+  overflow: hidden; background: #1B4332;
+  box-shadow: 0 6px 22px rgba(27,67,50,0.28);
+}
+.nonneg-banner {
+  background: var(--amber); color: #3D2A00;
+  font-family:'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight:800; font-size:14px;
+  letter-spacing:1.5px; text-transform:uppercase; padding: 14px 18px;
+  display:flex; align-items:center; gap:8px;
+}
+.nonneg-sub {
+  padding: 12px 18px 4px; color: var(--green-pale);
+  font-size:10.5px; font-style: italic; line-height: 1.5;
+}
+.nonneg-row {
+  display:flex; gap:13px; align-items:flex-start;
+  padding: 12px 18px; border-bottom: 1px solid rgba(183,228,199,0.18);
+  font-size:12px; line-height: 1.6; color: #EAF7EF; font-weight: 500;
+}
+.nonneg-row:last-child { border-bottom: none; padding-bottom: 16px; }
+.nonneg-num {
+  flex-shrink:0; width:24px; height:24px; border-radius:50%;
+  background: var(--amber); color: #3D2A00;
+  font-weight:800; font-size:11.5px; display:flex; align-items:center; justify-content:center;
+}
+
+/* TEAM RULE */
+.rule { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.rule-row { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+.rule-row:last-child { border-bottom: none; }
+.rule-row:nth-child(even) { background: #F9FAFB; }
+.rule-team { font-family:'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight:700; font-size:11px; color:var(--green-mid); margin-bottom: 2px; }
+.rule-stack { font-size:10.5px; color: var(--text); line-height: 1.5; }
+.model-line {
+  margin-top: 12px; padding: 12px 15px; border-radius: 11px;
+  background: var(--green); color: var(--green-pale);
+  font-size:11px; line-height: 1.6;
+}
+.model-line b { color: #fff; }
+
+.bd-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size:11px; }
+.bd-row:last-child { border-bottom: none; }
+.bd-icon { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; margin-top: 1px; }
+.bd-icon.ok  { background: #D1FAE5; color: #065F46; }
+.bd-icon.mid { background: var(--amber-bg); color: #92400E; }
+.bd-icon.no  { background: var(--red-bg); color: #991B1B; }
+.bd-text { flex: 1; color: var(--muted); line-height: 1.45; }
+.bd-text strong { color: var(--text); font-weight: 500; }
+
+/* DISCLAIMER + OPEN FIELD */
+.more-card {
+  margin-top: 1.25rem; padding: 16px 18px; border-radius: 14px;
+  background: var(--green-cream); border: 1px solid var(--green-pale);
+  font-size:11.5px; color: #14532D; line-height: 1.65;
+}
+.more-card b { font-weight: 700; }
+.more-card a { color: var(--green); font-weight: 700; }
+.ask-box { margin-top: 12px; }
+.ask-box textarea {
+  width: 100%; min-height: 76px; padding: 11px 13px; border-radius: 10px;
+  border: 1.5px solid var(--green-pale); background: #fff;
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-size:11.5px; color: var(--text);
+  resize: vertical; line-height: 1.5;
+}
+.ask-box textarea:focus { outline: none; border-color: var(--green-mid); }
+.ask-send {
+  display: inline-block; margin-top: 8px; padding: 10px 18px;
+  background: var(--green-mid); color: #fff; border: none; border-radius: 9px;
+  font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; font-size:11px;
+  cursor: pointer; transition: background 0.2s;
+}
+.ask-send:hover { background: var(--green); }
+.ask-note { font-size: 11px; color: #2D6A4F; margin-top: 6px; }
+
+.dl-btn {
+  display: block; width: 100%; margin-top: 1.5rem; padding: 14px;
+  background: var(--green-mid); color: #fff; border: none;
+  border-radius: 11px; font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; font-size:12.5px;
+  cursor: pointer; transition: background 0.2s;
+}
+.dl-btn:hover { background: var(--green); }
+.dl-btn:disabled { opacity: 0.6; cursor: default; }
+.restart-btn {
+  display: block; width: 100%; margin-top: 0.75rem; padding: 13px;
+  background: transparent; color: var(--green); border: 2px solid var(--green-mid);
+  border-radius: 11px; font-family: 'Aptos', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; font-size:12.5px;
+  cursor: pointer; transition: all 0.2s;
+}
+.restart-btn:hover { background: var(--green); color: var(--green-pale); }
+
+@media (max-width: 480px) {
+  body { padding: 1rem 0.75rem 3rem; }
+  .header h1 { font-size:19.5px; }
+  .q-text { font-size:12.5px; }
+  .topic-grid { grid-template-columns: 1fr; }
+  .cheat-row { grid-template-columns: 1fr; }
+  .cheat-cell { border-bottom: none; padding: 3px 12px; }
+  .cheat-cell.need { padding-top: 11px; font-weight: 700; font-size:11px; }
+  .cheat-cell.tool { padding-top: 1px; }
+  .cheat-cell.prompt { padding-bottom: 11px; border-bottom: 1px solid var(--border); }
+  .cheat-row:last-child .cheat-cell.prompt { border-bottom: none; }
+  .cheat-row.head { display: none; }
+  .fp-row { grid-template-columns: 1fr; }
+  .fp-cell { border-bottom: none; padding: 3px 12px; }
+  .fp-cell.tool { padding-top: 11px; font-size:11px; }
+  .fp-cell.free::before { content: "FREE — "; font-weight:700; color:#065F46; font-size:10px; }
+  .fp-cell.paid { padding-bottom: 11px; border-bottom: 1px solid var(--border); }
+  .fp-cell.paid::before { content: "PAID — "; font-weight:700; color:#92400E; font-size:10px; }
+  .fp-row:last-child .fp-cell.paid { border-bottom: none; }
+  .fp-row.head { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="header-tag">SELCO Foundation</div>
+    <h1>Are you using AI<br><span>smartly?</span></h1>
+    <p>Real use cases from everyday work. Find out where you stand.</p>
+    <div class="header-pills">
+      <span class="pill">17 real work scenarios</span>
+      <span class="pill">~7 minutes</span>
+      <span class="pill">Which AI for which task</span>
+    </div>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+const CONTACT_EMAIL = "knowledge@selcofoundation.org";
+
+/*
+ Each question:
+ usecase, sec ('prog'|'know'), q (key words in <strong>)
+ opts, correct (num or [..]), okAlso (indices that are also fine, e.g. doing it yourself)
+ hint, flexible
+ feedback {good, ok, partial, bad}
+ steps {pre, ai, post}   ← always shown: never go straight to AI
+ prompt                  ← a detailed prompt, always shown
+*/
+
+const Q = [
+  /* ================= PROGRAMME WORK ================= */
+  {
+    usecase: "Rough notes into a problem statement", sec: "prog",
+    q: "Your <strong>team</strong> returns from a piggery rearing cluster with <strong>rough notes and translated transcriptions</strong> of what the women said. They know the problems but <strong>find it hard to explain them clearly</strong>. How do you use AI?",
+    opts: [
+      "Ask ChatGPT to write a problem statement about rural livelihoods",
+      "Brainstorm with Claude using the notes — let it ask the team questions and build an outline together, then phrase it better in ChatGPT",
+      "Ask ChatGPT what problems piggery rearers usually face",
+      "Have the team write the statement themselves from the notes"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> The team holds the real picture; Claude's questions help draw it out, and ChatGPT polishes the wording afterwards.",
+      ok: "<strong>Completely valid.</strong> The team's own words are the gold standard — AI only helps when something is hard to put into words.",
+      bad: "<strong>A problem statement must come from THEIR observations, not generic assumptions.</strong> Use AI to draw out what they saw, not to invent it."
+    },
+    steps: {
+      pre: "The team brings the real material — the rough notes and transcriptions — and a first sense of what the core problem is.",
+      ai: "Brainstorm with <b>Claude</b> (strongest as a thinking partner): paste the notes and ask it to question the team and help shape the points they find hard to phrase. Build an <b>outline first</b> — don't ask for a finished statement. Then move the outline to <b>ChatGPT</b> for cleaner wording.",
+      post: "Read it back against what the team actually saw. Does it still sound like that cluster, or has it drifted into generic language? Fix until it's true."
+    },
+    prompt: "\"Here are rough notes and transcriptions from a piggery cluster. Ask me 5 questions to sharpen the real problem — don't write the statement yet, and don't add anything I haven't said.\""
+  },
+  {
+    usecase: "The best prompt for a problem statement", sec: "prog",
+    q: "You have your team's field notes and want Claude to help shape a <strong>problem statement</strong>. <strong>Which of these prompts is best?</strong>",
+    opts: [
+      "'Write a problem statement about piggery livelihoods.'",
+      "'Here's a problem statement — make it sound more professional.'",
+      "'Here are my team's notes and quotes [paste]. Ask me questions to draw out the real problem, then help me outline it — using only what's here.'",
+      "'Give me 5 problem statements for a livelihoods programme to choose from.'"
+    ],
+    correct: 2,
+    feedback: {
+      good: "<strong>Right.</strong> The best prompt gives Claude your real material, asks it to question you, and keeps it to what's actually there — that's how the team's nuance survives.",
+      bad: "<strong>The others either invent the problem or just polish words.</strong> The strong prompt feeds in your notes, invites questions, and forbids AI from adding anything you didn't say."
+    },
+    steps: {
+      pre: "Have the real notes and quotes ready, and be clear that the problem must come from them — not from AI's general knowledge.",
+      ai: "A strong prompt does three things: gives AI your material, asks it to <b>question you</b> rather than answer, and tells it to use <b>only what's there</b>. Weak prompts ('write a problem statement about…') just generate something generic.",
+      post: "Check the result against the team's words. If a claim isn't traceable to the notes, cut it."
+    },
+    prompt: "\"Here are my team's notes and quotes [paste]. Ask me questions to draw out the real problem, then help me outline it — using only what's here, nothing added.\""
+  },
+  {
+    usecase: "Making a deck", sec: "prog",
+    q: "You're making a deck on a <strong>livelihoods programme</strong> for <strong>two different audiences</strong>. What matters most?",
+    opts: [
+      "Make one deck and use it for both",
+      "Ask ChatGPT or Claude to 'make a presentation on the programme'",
+      "Work out an outline first — knowing each audience needs different things — then build a version for each",
+      "Make the first version, then change it for the second audience later"
+    ],
+    correct: 2,
+    feedback: {
+      good: "<strong>Yes.</strong> Different audiences need different things — the outline has to start from who's in the room, not the content.",
+      bad: "<strong>One deck rarely fits two audiences.</strong> Work out what each audience actually needs first, then build."
+    },
+    steps: {
+      pre: "Before opening any tool, work out the outline yourself: who is each audience, and what does each one need to hear? They are not the same, so the story isn't either.",
+      ai: "Build from your outline. <b>Claude</b> helps while you're still thinking the story through — what goes where, what's the logic. <b>ChatGPT</b> phrases and structures slides better once you know what you want to say. If you have time, try both and compare.",
+      post: "Check each version against its audience: would this land with them specifically? Cut anything that belongs to the other audience."
+    },
+    prompt: "\"Here's my outline. Audience A is [who; what they need]. Audience B is [who; what they need]. Suggest how the same content should be framed differently for each.\""
+  },
+  {
+    usecase: "Writing a concept note", sec: "prog",
+    q: "You need a concept note for a <strong>new programme</strong>. What's the <strong>first</strong> thing to do?",
+    opts: [
+      "Type 'write a concept note for our new programme' into ChatGPT",
+      "Sit with your team and think the programme through first — then bring that thinking to AI",
+      "Ask Claude to design the whole programme for you",
+      "Talk it through with your team, then write it yourself"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> The thinking happens with your team first. AI can't design your programme in isolation, and a vague prompt only gives generic language.",
+      ok: "<strong>Completely valid.</strong> Talk to your team first, then writing it yourself is a fine route — the team thinking is what matters either way.",
+      bad: "<strong>Don't jump to AI in isolation.</strong> The programme logic has to come from your team's thinking; AI only helps shape it afterwards."
+    },
+    steps: {
+      pre: "With your team, work out the real substance: what the programme does, for whom, where, the goal, the partners, the risks. This is thinking AI cannot do for you.",
+      ai: "Bring that thinking to AI. <b>ChatGPT</b> drafts well when the prompt is detailed; <b>Claude</b> is good for pressure-testing the logic — does the argument hold, what's missing?",
+      post: "Read it as a sceptical funder would. Is every claim traceable to something real? High-stakes documents always get a careful human read before they leave."
+    },
+    prompt: "\"Concept note, 2 pages, from these notes: [paste your team's thinking]. Don't invent anything that isn't in the notes; flag where the logic looks thin.\""
+  },
+  {
+    usecase: "Entering a new district", sec: "prog",
+    q: "Your programme is <strong>expanding into a district your team has never worked in</strong>. Before designing anything, what do you do?",
+    opts: [
+      "Ask ChatGPT to describe the district and start designing",
+      "Research the district properly — climate, livelihoods, past work, other organisations — using Perplexity to speed the search, then verify",
+      "Re-use the design that worked in your current districts",
+      "Visit and talk to local communities and organisations first"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> A new geography means real homework — climate, livelihoods, who's already working there. AI speeds the search; it doesn't replace verification or a field visit.",
+      ok: "<strong>The strongest route.</strong> Nothing beats talking to local communities and organisations on the ground.",
+      bad: "<strong>Don't design from assumptions or copy another district.</strong> Every geography is different — research the context first."
+    },
+    steps: {
+      pre: "List what you need to understand: main livelihoods, climate risks, what's been tried before, which organisations are active, what government schemes apply. Ask colleagues who know the area — often the fastest, most reliable start.",
+      ai: "Use <b>Perplexity</b> to scan the sector and surface sources you can open; use <b>Consensus</b> for any peer-reviewed evidence on what works there.",
+      post: "Open the original sources — don't trust the summaries. Then ground-truth with a field visit and local partners before designing anything."
+    },
+    prompt: "\"Find recent, sourced information on [district]: main livelihoods, climate risks, government schemes active, and NGOs working there. Give me the links so I can read the originals.\""
+  },
+  {
+    usecase: "Translating into a local language", sec: "prog",
+    q: "You need to turn a <strong>training handout into a local language</strong> for field use. What's the best way?",
+    opts: [
+      "Ask ChatGPT to translate it, then print it",
+      "Use a translation-strong tool (Gemini Pro or Sarvam AI), then have a fluent speaker check it — especially technical terms",
+      "Translate, then back-translate to English to check it",
+      "Have a fluent colleague or translator do it"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> Gemini Pro and Sarvam AI are stronger for Indian languages — but a fluent speaker must still check it, especially technical words.",
+      ok: "<strong>Perfectly fine.</strong> A fluent person is the gold standard, particularly for dialect and nuance.",
+      bad: "<strong>Machine translation needs a human speaker before it reaches the field.</strong> Technical and dialect terms are where it slips quietly."
+    },
+    steps: {
+      pre: "Finalise and check the source version first — you don't want to translate text you'll later change. Note the technical terms (health, finance, livelihood words) that must land correctly.",
+      ai: "Use a translation-strong tool: <b>Gemini Pro</b> handles Indian languages and context well, and <b>Sarvam AI</b> is built specifically for Indian languages. General chatbots are weaker here.",
+      post: "A fluent speaker reviews before anything is printed — checking technical terms and local dialect. Back-translation alone won't catch a confidently wrong word."
+    },
+    prompt: "\"Translate this training handout into [language] for [region] field use. Keep technical terms accurate, and flag any term you're unsure about so a local reviewer can check it.\""
+  },
+  {
+    usecase: "Making sense of evaluation data", sec: "prog",
+    q: "An <strong>evaluation of your programme was done by the central office / an external agency</strong>. You have the raw data and need to make sense of it. How do you use AI?",
+    opts: [
+      "Paste all the raw data into ChatGPT or Claude and ask for the findings",
+      "Clean and structure the data in Excel first, then use ChatGPT to plan the analysis, write the formulas and write up findings — never to invent numbers",
+      "Ask ChatGPT to write the findings without the data",
+      "Ask the M&E team for help — analysing and interpreting evaluation data is their expertise"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> Structure first, then AI for the plan, the formulas and the write-up — but the numbers always come from the spreadsheet.",
+      ok: "<strong>Always a good call.</strong> The M&E team does this for a living — bring them in, especially for a formal evaluation. AI is a helper, not a substitute for that expertise.",
+      bad: "<strong>Dumping raw data into AI invites invented patterns.</strong> Structure it in Excel, keep the computing there — and the M&E team can help."
+    },
+    steps: {
+      pre: "Don't go to AI cold. Get the data into shape in Excel, and decide your questions. For a formal evaluation, the M&E team are the right people to involve first.",
+      ai: "Use AI three safe ways: (1) ask it <b>how</b> to analyse — which pivots, which comparisons; (2) ask it to <b>write the Excel formulas or steps</b>; (3) once YOU have the real numbers, ask it to <b>write them up</b>. For open-ended responses, Claude is good at themes; for the number workflow, ChatGPT is stronger.",
+      post: "Trace every figure back to the spreadsheet. If AI states a number you can't find in your own data, it's wrong — delete it."
+    },
+    prompt: "\"I have evaluation data in Excel with columns [list]. What pivot tables and comparisons would answer [question]? Give exact steps — and don't make up any numbers.\""
+  },
+  {
+    usecase: "Tracking an ongoing workflow", sec: "prog",
+    q: "You're coordinating an intervention across <strong>12 villages with different partners</strong> — installations, trainings, follow-ups — and <strong>losing track of what's pending where</strong>. How can AI help?",
+    opts: [
+      "Ask ChatGPT to remember the status and just update it whenever you ask",
+      "Keep your status in one sheet, and use ChatGPT to set up the tracker, summarise progress and flag what's overdue",
+      "Let an AI tool run the whole thing from its memory",
+      "Track it in a simple spreadsheet you update yourself"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> You hold the live record; ChatGPT structures and summarises it and flags gaps. No AI tool remembers your data between chats.",
+      ok: "<strong>Completely fine.</strong> A spreadsheet you keep updated is the backbone — ChatGPT is optional on top.",
+      bad: "<strong>No AI tool holds your live status between conversations.</strong> The source of truth has to be a sheet you maintain."
+    },
+    steps: {
+      pre: "Decide what to track — village, partner, activity, status, who's responsible, due date — and set up one sheet (Excel or Google Sheets) as the single source of truth.",
+      ai: "<b>ChatGPT</b> is strongest for structured-data work. Use it to: (1) design the tracker columns; (2) each week, paste your sheet and ask for a status summary by village and partner; (3) flag what's overdue or stuck; (4) draft the follow-up messages. Paste the current sheet each time — it won't remember last week.",
+      post: "Act from your sheet, not the AI summary. Check every flagged item against reality before chasing anyone."
+    },
+    prompt: "\"Here's my current tracker [paste]. Summarise status by village and partner, list what's overdue, name the 3 things most at risk, and draft a short follow-up for each person responsible.\""
+  },
+  {
+    usecase: "Making a value chain deck", sec: "prog",
+    q: "You want to build a <strong>full value chain deck</strong> (say, piggery or honey). What's the best approach?",
+    opts: [
+      "Ask ChatGPT or Claude to map the value chain and build the deck, and use what it gives you",
+      "Map the value chain yourself, deepen it with secondary research on Perplexity or Consensus, then Claude to structure and ChatGPT to write — with your own field photos",
+      "Let AI invent the value chain and generate images of the farmers and sites for the deck",
+      "Build the deck yourself from your field data and photos"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> You map the chain and research it properly; AI structures and writes it. And always use real field photos — never AI-generated images.",
+      ok: "<strong>Completely valid.</strong> Built from your own field data and photos, by you, is the gold standard.",
+      bad: "<strong>Don't ask AI for the value chain and take its word for it.</strong> It will produce a confident, generic chain that may not match reality. Map it yourself, research it with real sources, and use real field photos."
+    },
+    steps: {
+      pre: "Map the value chain yourself — every actor, stage, input, market link and gap. Then deepen it with <b>secondary research on Perplexity or Consensus</b>, using real, citable sources — never random blog posts.",
+      ai: "Use <b>Claude</b> to structure the flow and pressure-test what's missing; <b>ChatGPT</b> to write the slide text. Build from your map, not a generic one.",
+      post: "Use <b>real field photographs</b>. Never use AI-generated images — they invent people and places that don't exist and misrepresent the actual end users and their work. Check every stage matches the ground."
+    },
+    prompt: "\"Here's my value chain map [paste actors and stages]. Structure it into a slide flow for [audience] and flag any stage or linkage I've missed. I'll add my own field photos.\""
+  },
+  {
+    usecase: "Field visit reports", sec: "prog",
+    q: "A colleague says: '<strong>I used AI to write my whole field visit report in 10 minutes!</strong>' What's the most important question to ask?",
+    opts: [
+      "'Which AI did you use?'",
+      "'Did you check it reflects what actually happened?'",
+      "'Can you show me how?'",
+      "'Have you sent it to your manager?'"
+    ],
+    correct: 1,
+    feedback: {
+      good: "<strong>Right question.</strong> AI has never visited the site — speed means nothing if the report isn't true.",
+      bad: "<strong>Speed is not accuracy.</strong> AI cannot visit a field site; the report must match what actually happened."
+    },
+    steps: {
+      pre: "Capture what actually happened first — rough notes, voice memos, photos on the phone during or right after the visit.",
+      ai: "Let <b>ChatGPT</b> or <b>Claude</b> turn your notes into a clean, structured report. It's organising your observations, not generating them.",
+      post: "Read every line: does it match what you saw? AI will smooth over gaps with plausible detail that never happened — cut it."
+    },
+    prompt: "\"Turn these field notes into a structured visit report. Don't add any detail I haven't given — leave anything missing as [to confirm].\""
+  },
+  {
+    usecase: "What not to share with AI", sec: "prog",
+    q: "You want AI's help on a report that includes <strong>end users' names, contact details, addresses, budgets and an unsigned MOU</strong>. What do you do?",
+    hint: "More than one answer can work.",
+    opts: [
+      "Paste it all into ChatGPT — it's just for a draft",
+      "Remove the sensitive details first, then use ChatGPT or Claude on the rest",
+      "Only use AI on the parts with no personal, financial or confidential information",
+      "Don't use AI for this document at all"
+    ],
+    correct: [1, 2],
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> Never upload names, contact details, addresses, budgets or MOUs to public tools like ChatGPT or Gemini. Strip them first, or only use AI on the safe parts.",
+      ok: "<strong>Completely valid.</strong> When in doubt, keep it out — some documents are better handled without AI.",
+      partial: "<strong>On the right track.</strong> The rule: names, contacts, addresses, budgets and MOUs do not go into public AI tools.",
+      bad: "<strong>Never paste names, contact details, addresses, budgets or MOUs into a public tool like ChatGPT or Gemini.</strong> Strip them first, or keep those parts out."
+    },
+    steps: {
+      pre: "Identify what must not leave your own files: names, contact details, addresses, individual budgets or financials, and documents like MOUs.",
+      ai: "Replace them with placeholders — [end user], [village], [amount] — or only share the parts that carry none of this. Give AI enough to help, not enough to expose anyone.",
+      post: "Put the real details back yourself, in your own document. Check that nothing identifying slipped into what you shared."
+    },
+    prompt: "\"Help me improve this report. I've replaced names, addresses and figures with placeholders like [end user] and [amount] — keep them as placeholders in your draft.\""
+  },
+
+  /* ================= KNOWLEDGE & RESEARCH ================= */
+  {
+    usecase: "Finding current information", sec: "know",
+    q: "You want to <strong>check whether any state government already runs a scheme combining livelihoods with climate funding</strong> — so your team can learn from it. Where do you start?",
+    hint: "More than one answer can work.",
+    opts: [
+      "Ask ChatGPT, Claude or Gemini — they know a lot",
+      "Ask colleagues who cover this area first — often the fastest, most reliable source",
+      "Then use Perplexity and Consensus to find sources you can open and verify",
+      "Search Google directly"
+    ],
+    correct: [1, 2],
+    okAlso: [3],
+    flexible: true,
+    feedback: {
+      good: "<strong>Right.</strong> Start with colleagues — institutional memory is fast and trustworthy — then Perplexity and Consensus for sourced research.",
+      ok: "<strong>Also fine.</strong> Google works too, as long as you open and check the original.",
+      partial: "<strong>Good.</strong> Colleagues first, then tools that show real sources.",
+      bad: "<strong>Chatbots have a knowledge cutoff and may miss recent schemes.</strong> Ask colleagues, then use Perplexity and Consensus."
+    },
+    steps: {
+      pre: "Write down exactly what you're trying to find out. Then ask colleagues first — someone may already know, faster and more reliably than any tool.",
+      ai: "Use <b>Perplexity</b> to explore the sector and surface sources; <b>Consensus</b> if you need peer-reviewed evidence. Both show sources you can open — a chatbot answering from memory does not.",
+      post: "Open the original documents. Never cite a scheme or finding from an AI summary alone."
+    },
+    prompt: "\"Find recent, sourced examples of Indian state schemes that combine livelihood support with climate funding. Give me links to the original government documents.\""
+  },
+  {
+    usecase: "Reading AI output critically", sec: "know",
+    q: "AI gives you a <strong>confident, well-structured paragraph</strong>. What actually tells you whether to trust it?",
+    hint: "More than one answer can work.",
+    opts: [
+      "It's well-written and structured, so it's reliable",
+      "Whether each claim is specific and checkable — read it slowly, claim by claim",
+      "Whether it gives concrete reasons tied to evidence, not vague balance",
+      "It sounds confident, so it's probably right"
+    ],
+    correct: [1, 2],
+    feedback: {
+      good: "<strong>Right.</strong> Fluent does not mean factual — judge the claims, not the polish.",
+      partial: "<strong>On track.</strong> Confidence and structure tell you nothing; specific, checkable claims do.",
+      bad: "<strong>Fluent, confident and structured are not signs of truth.</strong> Read slowly and test each claim."
+    },
+    steps: {
+      pre: "Go in expecting to be won over by style — that's the trap. Decide to judge content, not tone.",
+      ai: "When the output reads smoothly, slow down: is each sentence a specific, checkable claim, or filler like 'multiple factors play a role'?",
+      post: "Test the specific claims. Vague balance and a confident tone are warning signs — the fluency is exactly what makes weak reasoning hard to spot."
+    },
+    prompt: "\"Rewrite this with no filler or hedging — only specific, checkable claims. Where a point has no evidence behind it, say so.\""
+  },
+  {
+    usecase: "Summarising a long document", sec: "know",
+    q: "A <strong>new government scheme runs 60 pages</strong>. You need the parts relevant to your programme. Best approach?",
+    opts: [
+      "Ask ChatGPT from memory what the scheme says",
+      "Upload the document and ask Claude for the relevant parts, then check key points against the original",
+      "Find a news article about the scheme and use that",
+      "Read the whole document yourself"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> Give it the actual document, then verify the points you'll act on.",
+      ok: "<strong>Thorough.</strong> Reading it yourself is the most reliable route if you have the time.",
+      bad: "<strong>Don't ask ChatGPT what it remembers, and don't rely on a secondhand article.</strong> Give it the real document."
+    },
+    steps: {
+      pre: "Get the actual PDF — not a summary of it. Know what you're looking for: eligibility, funding, timelines, who applies.",
+      ai: "Upload it and ask <b>Claude</b> (strong at reading long documents) for only the relevant parts. Ask it to quote the page for each point so you can find it again.",
+      post: "Verify the points you'll act on against the original text. A wrong eligibility detail can sink a whole application."
+    },
+    prompt: "\"Here's the scheme PDF. Summarise only what applies to [your programme]: eligibility, funding limits, deadlines, who applies. Quote the page number for each point.\""
+  },
+  {
+    usecase: "Verifying AI output", sec: "know",
+    q: "ChatGPT gives you a <strong>polished report</strong> with facts and figures. Before using it, you:",
+    hint: "More than one answer can work.",
+    opts: [
+      "Use it directly — it's well-written",
+      "Find the original sources on Perplexity and Consensus, then verify each claim yourself",
+      "Check every number and statement against a real source",
+      "Ask ChatGPT to confirm its own report is correct"
+    ],
+    correct: [1, 2],
+    feedback: {
+      good: "<strong>Right.</strong> Use Perplexity and Consensus to find the real sources, then verify yourself — don't ask the AI to grade its own work.",
+      partial: "<strong>On track.</strong> Find the original sources and check each claim — don't trust the AI's self-review.",
+      bad: "<strong>Polished is not accurate.</strong> Find the sources on Perplexity and Consensus and verify every claim yourself."
+    },
+    steps: {
+      pre: "Treat the draft as unverified. List the claims and numbers that actually need to be right.",
+      ai: "Use <b>Perplexity</b> and <b>Consensus</b> to find the original sources behind each claim — they show you real documents and papers to open.",
+      post: "Verify each claim against the source yourself. Never ask the AI that wrote it to confirm it's right — it will say everything is fine."
+    },
+    prompt: "\"List every factual claim and number in this text as a checklist, so I can verify each one against a source myself.\""
+  },
+
+  {
+    usecase: "Citations & references", sec: "know",
+    q: "<strong>ChatGPT gives you 5 sources</strong> — they look real, with proper titles. You:",
+    opts: [
+      "Use them — they look properly formatted",
+      "Search for each one to confirm it actually exists before citing — Google Scholar for papers, Perplexity for reports and articles",
+      "Check one — if it's real, the rest probably are",
+      "Write 'sources from AI' in the report and proceed"
+    ],
+    correct: 1,
+    feedback: {
+      good: "<strong>Yes — every single one.</strong> This is different from checking facts: AI routinely invents entire papers and reports that were never written, with real-sounding authors and years.",
+      bad: "<strong>AI fabricates sources that don't exist at all.</strong> A correct-looking citation can point to nothing. Confirm each one is real before citing."
+    },
+    steps: {
+      pre: "Assume each source is fictional until proven otherwise — the risk here isn't a wrong fact, it's a paper that was never written.",
+      ai: "Search for each source by title and author: <b>Google Scholar</b> (a free search engine for academic papers and articles) for studies, <b>Perplexity</b> for reports and web sources, <b>Consensus</b> for peer-reviewed research.",
+      post: "Cite only the ones you found and actually read. One invented reference costs credibility that took years to build."
+    },
+    prompt: "\"List these sources as a checklist — title and author — so I can search each one on Google Scholar to confirm it exists.\""
+  },
+  {
+    usecase: "Writing a good prompt", sec: "know",
+    q: "You want ChatGPT to help draft a <strong>note to a bank partner</strong> about a livelihood financing programme. Which prompt is best?",
+    opts: [
+      "'Write a note to a bank'",
+      "'Draft a note to [bank] who fund our livelihood programme. We want to propose financing 200 piggery units. Cover the ask, our repayment track record, and what we need from them. One page, formal.'",
+      "'Write a professional banking note'",
+      "'Help me with a bank note'"
+    ],
+    correct: 1,
+    feedback: {
+      good: "<strong>Right.</strong> A strong prompt names who it's for, the exact ask, what to cover, and the format. Vague prompts give generic output.",
+      bad: "<strong>The vague ones all give generic output.</strong> The best prompt carries the specifics: who, the ask, the points, the length and tone."
+    },
+    steps: {
+      pre: "Work out the specifics yourself: who it's for, the exact ask, the key points, the length and tone. The quality of what you get back is set before you type a word.",
+      ai: "Put all of that into the prompt — vague in, generic out. And when you're <b>brainstorming</b> rather than drafting, frame it as thinking, not answers: 'help me think through…', 'what am I assuming?', 'what would fail?' — then push back on its replies.",
+      post: "Edit the draft. Check the numbers and tone before it goes to the partner — a good prompt gets you a strong start, not a finished note."
+    },
+    prompt: "\"Draft a note to [who]. We want to [specific ask]. Cover: [points]. Keep it [length and tone].\"  ·  For brainstorming: \"Help me think through [problem]. Ask me about my context first, then challenge my assumptions.\""
+  },
+  {
+    usecase: "Building a small tool", sec: "know",
+    q: "You want to build a <strong>small decision-support tool</strong> for programme teams — like SELCO's dryer-selection tool or sustainable agriculture toolkit. Best approach?",
+    opts: [
+      "Ask Claude or ChatGPT to build the whole tool in one message",
+      "Describe exactly what YOUR tool should do — your inputs, your logic, your context — then build and review one part at a time",
+      "Pick a generic ready-made tool and adjust your process to fit it",
+      "Build it yourself without AI"
+    ],
+    correct: 1,
+    okAlso: [3],
+    feedback: {
+      good: "<strong>Right.</strong> SELCO's own tools — like the dryer-selection tool (which helps teams pick the right dryer for an end user's context) and the sustainable agriculture toolkit — started from a clear, specific purpose, built step by step.",
+      ok: "<strong>Fair enough.</strong> If you have the skills, building it yourself is fine — the step-by-step habit still applies.",
+      bad: "<strong>Don't bend your work to fit a generic tool, and don't build everything in one shot.</strong> Describe your actual logic and build it piece by piece."
+    },
+    steps: {
+      pre: "Map out exactly what the tool must do — the inputs, the logic, the context it has to handle. SELCO's dryer-selection tool and sustainable agriculture toolkit both began from a clear, specific purpose, not a vague 'build me a tool'.",
+      ai: "Build it with <b>Claude</b> (strong at building tools and apps) one part at a time: describe one piece, check it works, then add the next.",
+      post: "Test it with a real case before rolling it out. Errors built into the foundation are hard to fix later."
+    },
+    prompt: "\"Help me build a tool that [does X] based on [these inputs]. Start with just the inputs and logic — we'll build one part at a time, and I'll check each.\""
+  }
+];
+
+const SECS = { prog: "Programme work", know: "Knowledge & research" };
+
+const TIERS = [
+  { min: 90, emoji: "🌳", name: "The Solar Sage",
+    desc: "You really know your stuff. You bring your own thinking, pick the right tool, and verify before you send. Now go teach someone else." },
+  { min: 70, emoji: "🌿", name: "The Careful Farmer",
+    desc: "Good instincts, mostly right. A few habits need work — likely the step before AI (your own thinking) or the step after (your check). Read the best-practice boxes you missed." },
+  { min: 50, emoji: "🌱", name: "The Curious Intern",
+    desc: "You're trying, and that's good. Right now you may be going to AI a little too directly. Go back through the best-practice boxes — the before-and-after steps are the whole point." },
+  { min: 0, emoji: "🪴", name: "The Brave Beginner",
+    desc: "Just starting your AI journey — completely okay. Read each best-practice box; there's a clear pattern: think first, use AI in the middle, check after. Then try again." }
+];
+
+let S = { screen: 'start', cur: 0, answered: false, sel: null, scores: [], picks: [] };
+
+function isMulti(q) { return Array.isArray(q.correct); }
+function okSet(q) { return new Set(q.okAlso || []); }
+
+function check(q, sel) {
+  const ok = okSet(q);
+  if (!isMulti(q)) {
+    if (sel === q.correct) return true;
+    if (ok.has(sel)) return 'okroute';
+    return false;
+  }
+  const acceptable = new Set([...q.correct, ...ok]);
+  const picks = [...sel];
+  const noWrong = picks.every(i => acceptable.has(i));
+  const allGot = q.correct.every(i => sel.has(i));
+  if (allGot && noWrong) return true;
+  if (noWrong && picks.length > 0 && picks.every(i => ok.has(i))) return 'okroute';
+  if (noWrong && picks.length > 0) return 'partial';
+  if (picks.some(i => acceptable.has(i))) return 'partial';
+  return false;
+}
+function scoreValue(s){ return (s===true||s==='okroute')?1 : s==='partial'?0.5 : 0; }
+
+function render() {
+  const app = document.getElementById('app');
+  if (S.screen === 'start') app.innerHTML = renderStart();
+  else if (S.screen === 'quiz') app.innerHTML = renderQuiz();
+  else app.innerHTML = renderScore();
+  bind();
+}
+
+function renderStart() {
+  return `<div class="start-card">
+    <h2>How this works</h2>
+    <p>17 real use cases — programme work first, research habits after. Some have one best answer, some have more. Doing the work yourself without AI is often a fine answer too — AI is optional, not compulsory.</p>
+    <div class="pre-post-strip">
+      The one rule running through all of it:
+      <span class="pp-chip">Think first</span><span class="pp-arrow">→</span>
+      <span class="pp-chip">Use AI</span><span class="pp-arrow">→</span>
+      <span class="pp-chip">Check after</span>
+    </div>
+    <p>After every question you'll see the <b>best practice</b> for that use case — broken into what to do before AI, with AI, and after — plus a <b>detailed prompt</b> you can copy.</p>
+    <div class="topic-grid">
+      <div class="topic-item">📝 Concept notes, decks &amp; meetings</div>
+      <div class="topic-item">🗣 Field voices &amp; local languages</div>
+      <div class="topic-item">📋 Data, tracking &amp; field work</div>
+      <div class="topic-item">🔍 Research, reading &amp; verification</div>
+    </div>
+    <button class="start-btn" id="startBtn">Let's go →</button>
+  </div>`;
+}
+
+function renderQuiz() {
+  const q = Q[S.cur];
+  const multi = isMulti(q);
+  const selSet = S.sel instanceof Set ? S.sel : new Set();
+  const pct = (S.cur / Q.length) * 100;
+  const correctSet = multi ? new Set(q.correct) : new Set([q.correct]);
+  const ok = okSet(q);
+
+  const optsHtml = q.opts.map((o, i) => {
+    let cls = 'opt', tag = '';
+    if (S.answered) {
+      const wasSel = multi ? selSet.has(i) : S.sel === i;
+      if (correctSet.has(i)) cls += ' correct';
+      else if (ok.has(i)) { cls += ' correct'; tag = '<span class="fine-tag">also fine</span>'; }
+      else if (wasSel) { cls += ' picked'; tag = '<span class="you-tag">your pick</span>'; }
+      else cls += ' dim';
+    } else if (multi && selSet.has(i)) cls += ' selected';
+    const ind = multi ? `<span class="opt-ind"></span>` : `<span class="opt-ind">${['A','B','C','D'][i]}</span>`;
+    return `<button class="${cls}" ${S.answered?'disabled':''} data-i="${i}">${ind}<span>${o}${tag}</span></button>`;
+  }).join('');
+
+  let afterHtml = '';
+  if (!S.answered && multi) {
+    const n = selSet.size;
+    afterHtml = `<button class="submit-btn${n>0?' active':''}" id="subBtn">
+      ${n>0 ? `Submit (${n} selected)` : 'Select your answers, then submit'}
+    </button>`;
+  }
+  if (S.answered) {
+    const sc = S.scores[S.cur];
+    const fbCls = (sc===true||sc==='okroute')?'good':sc==='partial'?'partial':'bad';
+    let fbText;
+    if (sc===true) fbText = q.feedback.good;
+    else if (sc==='okroute') fbText = q.feedback.ok || q.feedback.good;
+    else if (sc==='partial') fbText = q.feedback.partial || q.feedback.bad;
+    else fbText = q.feedback.bad;
+
+    afterHtml = `<div class="feedback ${fbCls}">${fbText}</div>
+    <div class="bestnote">
+      <div class="bn-head">✦ Best practice — ${q.usecase}</div>
+      <div class="bn-step"><div class="bn-num">1</div><div class="bn-body"><span class="bn-label">Before AI</span>${q.steps.pre}</div></div>
+      <div class="bn-step ai"><div class="bn-num">2</div><div class="bn-body"><span class="bn-label">With AI</span>${q.steps.ai}</div></div>
+      <div class="bn-step"><div class="bn-num">3</div><div class="bn-body"><span class="bn-label">After AI</span>${q.steps.post}</div></div>
+    </div>
+    <div class="promptbox">
+      <div class="pb-head">💬 A detailed prompt to try</div>
+      <div class="pb-text">${q.prompt}</div>
+    </div>
+    <button class="next-btn" id="nxtBtn">${S.cur<Q.length-1?'Next question →':'See my results →'}</button>`;
+  }
+
+  return `
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span>Question ${S.cur+1} of ${Q.length}</span>
+      <span>${S.scores.filter(s=>s===true||s==='okroute').length} right so far</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+  </div>
+  <div class="q-card ${multi?'multi-q':'single-q'}">
+    <div class="card-top">
+      <span class="uc-badge">Use case: ${q.usecase}</span>
+      <span class="sec-badge">${SECS[q.sec]}</span>
+      ${multi?'<span class="multi-badge">✦ Pick all that apply</span>':''}
+    </div>
+    <div class="q-text">${q.q}</div>
+    ${q.hint?`<div style="font-size:10.5px;color:var(--muted);font-style:italic;margin-bottom:12px;padding:8px 12px;background:#F9FAFB;border-radius:8px;border-left:3px solid var(--green-light)">💡 ${q.hint}</div>`:''}
+    <div class="options">${optsHtml}</div>
+    ${afterHtml}
+  </div>`;
+}
+
+const TAKEAWAYS = [
+  "Never go straight to AI and trust the result. Every task has a step before (your thinking, your data) and a step after (your check).",
+  "Fluent does not mean factual. AI is built to sound plausible, not to be right.",
+  "Bring the real material — your team's knowledge, your data, the actual document. AI shapes what you bring; it can't supply it.",
+  "Claude improves your thinking; ChatGPT improves your outputs. Match the tool to the job.",
+  "Keep sensitive data out of public AI — names, contact details, addresses, budgets and unpublished documents like MOUs.",
+  "AI is optional. Doing the work yourself is always valid — AI adds speed, not legitimacy.",
+  "The higher the stakes, the deeper the human check before it leaves your hands."
+];
+const CHEAT = [
+  { need: "What does research say?", tool: "Consensus", why: "Searches peer-reviewed evidence and academic literature", prompt: "\"What does peer-reviewed research say about [topic]? Summarise the findings with sources.\"" },
+  { need: "What's happening in the sector?", tool: "Perplexity", why: "Fast exploration of trends, policies, organisations and innovations", prompt: "\"Find recent, sourced information on [topic] in India — give me links to the originals.\"" },
+  { need: "Help me think through a problem / challenge my ideas", tool: "Claude", why: "Strongest at brainstorming, questioning assumptions and structured reasoning", prompt: "\"Challenge my assumptions on [X]. What am I missing — stakeholders, risks, blind spots?\"" },
+  { need: "Help me design a programme", tool: "Claude", why: "Good at spotting gaps, risks, stakeholders and unintended consequences", prompt: "\"Here's my programme design [paste]. What gaps, risks and unintended consequences should I consider?\"" },
+  { need: "Help me write a proposal or report", tool: "ChatGPT", why: "Strong writing, editing and formatting with good prompts", prompt: "\"Draft [document] from these notes: [paste]. Don't invent anything not in the notes.\"" },
+  { need: "Help me analyse Excel data", tool: "ChatGPT", why: "Strong analytical and quantitative workflow", prompt: "\"My data has columns [list]. What pivots show [question]? Give exact steps — don't invent numbers.\"" },
+  { need: "Help me create a presentation", tool: "ChatGPT", why: "Good at structuring narratives and slide flow", prompt: "\"Turn this outline into a slide-by-slide flow for [audience]: [paste outline].\"" },
+  { need: "Help me translate content", tool: "Gemini Pro / Sarvam AI", why: "Strong multilingual, contextual translation for Indian languages", prompt: "\"Translate this into [language] for field use. Flag any technical term you're unsure about.\"" },
+  { need: "Understand images, video or PDFs", tool: "Gemini Pro", why: "Strong multimodal capabilities", prompt: "\"Summarise the key points from this [PDF / image / video] for [purpose].\"" },
+  { need: "Find lessons across projects", tool: "Claude", why: "Excellent synthesis and pattern recognition", prompt: "\"Across these project notes [paste], what patterns and lessons recur? Mark anything you're inferring.\"" },
+  { need: "Help me make a small tool or app", tool: "Claude", why: "Strong at turning a clear, specific purpose into a working tool, built step by step", prompt: "\"Help me build a tool that [does X] from [these inputs]. Start with the inputs and logic — one part at a time.\"" }
+];
+const FREEPAID = [
+  { tool: "ChatGPT", free: "Drafting content, summarising documents, simple writing tasks, everyday problem-solving", paid: "Working with large files and datasets, advanced analysis, custom GPTs, managing longer projects, stronger reasoning for complex tasks" },
+  { tool: "Claude", free: "Brainstorming ideas, thinking through problems, creating presentations, reviewing reports, improving writing, synthesising information across documents", paid: "Analysing large document collections, building project knowledge repositories, handling complex research questions, supporting long-term projects" },
+  { tool: "Gemini", free: "Translation, document summaries, image creation", paid: "Larger uploads, much longer documents, deeper analysis across multiple files and formats" },
+  { tool: "Perplexity", free: "Quick web searches, finding sources, exploring unfamiliar topics, fact-checking", paid: "Deep research mode, broader source coverage, detailed research reports, stronger synthesis across multiple sources" },
+  { tool: "Consensus", free: "Finding academic papers and evidence-based answers to specific questions", paid: "Literature reviews, advanced study filtering, evidence mapping, academic research workflows" }
+];
+const TEAMRULE = [
+  { team: "Communications & storytelling", stack: "ChatGPT + Claude" },
+  { team: "Research & knowledge team", stack: "Claude + Perplexity + Consensus" },
+  { team: "Programme teams", stack: "ChatGPT for documentation, Perplexity for quick information gathering" },
+  { team: "Monitoring & evaluation", stack: "Claude for synthesis, ChatGPT for presentation and reporting, Consensus for evidence reviews" }
+];
+
+function renderScore() {
+  const right = S.scores.filter(s=>s===true||s==='okroute').length;
+  const partial = S.scores.filter(s=>s==='partial').length;
+  const score = S.scores.reduce((a,s)=>a+scoreValue(s),0);
+  const pct = Math.round((score / Q.length) * 100);
+  const tier = TIERS.find(t => pct >= t.min);
+
+  const takeaways = TAKEAWAYS;
+
+  const cheatRows = `<div class="cheat-row head"><div class="cheat-cell need">Need</div><div class="cheat-cell tool">Best tool</div><div class="cheat-cell why">Why</div><div class="cheat-cell prompt">Suggested prompt</div></div>` +
+    CHEAT.map(c=>`<div class="cheat-row"><div class="cheat-cell need">${c.need}</div><div class="cheat-cell tool">${c.tool}</div><div class="cheat-cell why">${c.why}</div><div class="cheat-cell prompt">${c.prompt}</div></div>`).join('');
+
+  const fpRows = `<div class="fp-row head"><div class="fp-cell tool">Tool</div><div class="fp-cell free">Free version – good for</div><div class="fp-cell paid">Paid version – useful when you need</div></div>` +
+    FREEPAID.map(f=>`<div class="fp-row"><div class="fp-cell tool">${f.tool}</div><div class="fp-cell free">${f.free}</div><div class="fp-cell paid">${f.paid}</div></div>`).join('');
+
+  const teamRuleRows = TEAMRULE.map(t=>`<div class="rule-row"><div class="rule-team">${t.team}</div><div class="rule-stack">${t.stack}</div></div>`).join('');
+
+  const breakdown = Q.map((q,i)=>{
+    const s = S.scores[i];
+    const cls = (s===true||s==='okroute')?'ok':s==='partial'?'mid':'no';
+    const icon = (s===true||s==='okroute')?'✓':s==='partial'?'~':'✗';
+    return `<div class="bd-row"><div class="bd-icon ${cls}">${icon}</div>
+      <div class="bd-text"><strong>Q${i+1} — ${q.usecase}</strong></div></div>`;
+  }).join('');
+
+  return `<div class="score-card">
+    <div class="score-top">
+      <div style="font-size:46px;margin-bottom:8px">${tier.emoji}</div>
+      <div class="score-circle" style="background:${pct>=70?'#D1FAE5':pct>=50?'#FEF3C7':'#FEE2E2'}">
+        <span class="score-num" style="color:${pct>=70?'#065F46':pct>=50?'#92400E':'#991B1B'}">${right}</span>
+        <span class="score-denom" style="color:${pct>=70?'#065F46':pct>=50?'#92400E':'#991B1B'}">/ ${Q.length}</span>
+      </div>
+      <div class="score-name">${tier.name}</div>
+      <div class="score-desc">${tier.desc}</div>
+      ${partial>0?`<div class="score-partial-note">+ ${partial} partial answer${partial>1?'s':''}</div>`:''}
+    </div>
+
+    <div class="section-title">SELCO AI cheat sheet — which tool for what</div>
+    <div class="cheat">${cheatRows}</div>
+    <div class="model-line">
+      A simple way to remember it:<br>
+      <b>Consensus</b> finds evidence · <b>Perplexity</b> finds information · <b>Claude</b> improves your thinking · <b>ChatGPT</b> produces your outputs · <b>Gemini Pro / Sarvam AI</b> work across languages and media.<br><br>
+      The distinction that matters most: <b>Claude improves thinking; ChatGPT improves outputs.</b>
+    </div>
+
+    <div class="section-title">Free vs paid — what you actually need to pay for</div>
+    <div class="fp">${fpRows}</div>
+    <div style="font-size:10.5px;color:var(--muted);line-height:1.6;margin-top:10px;padding:0 2px;">
+      For an organisation like SELCO, most staff can work well on <b>free</b> versions — a few strategic paid licences create most of the value, in the hands of the people who read, synthesise and analyse the most.
+    </div>
+
+    <div class="section-title">A simple SELCO team rule</div>
+    <div class="rule">${teamRuleRows}</div>
+
+    <div class="nonneg">
+      <div class="nonneg-banner">⛔ The non-negotiables</div>
+      <div class="nonneg-sub">Whatever else changes, these don't. The rules that keep AI safe and useful at SELCO:</div>
+      ${takeaways.map((t,n)=>`<div class="nonneg-row"><div class="nonneg-num">${n+1}</div><div>${t}</div></div>`).join('')}
+    </div>
+
+    <div class="more-card">
+      <b>One honest note:</b> this quiz covers only a handful of use cases. There are many more — like turning voices from the ground into quick problem statements, or preparing training material in plain language.
+      <br><br>
+      Want to learn a specific use case for your work? Write to <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.
+    </div>
+
+    <div class="section-title">Full breakdown</div>
+    ${breakdown}
+
+    <button class="dl-btn" id="dlBtn">⬇ Download my results &amp; the AI guide (PDF)</button>
+    <button class="restart-btn" id="rstBtn">Try again</button>
+  </div>`;
+}
+
+function bind() {
+  const el = id => document.getElementById(id);
+  if (el('startBtn')) el('startBtn').addEventListener('click', ()=>{ S.screen='quiz'; render(); });
+
+  const q = Q[S.cur];
+  if (q && !S.answered && S.screen==='quiz') {
+    if (!isMulti(q)) {
+      document.querySelectorAll('.opt').forEach(btn => {
+        btn.addEventListener('click', ()=>{
+          if (S.answered) return;
+          const i = parseInt(btn.dataset.i);
+          S.sel = i; S.answered = true;
+          S.picks[S.cur] = [i];
+          S.scores[S.cur] = check(q, i);
+          render();
+        });
+      });
+    } else {
+      if (!(S.sel instanceof Set)) S.sel = new Set();
+      document.querySelectorAll('.opt').forEach(btn => {
+        btn.addEventListener('click', ()=>{
+          if (S.answered) return;
+          const i = parseInt(btn.dataset.i);
+          S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i);
+          render();
+        });
+      });
+      if (el('subBtn')) el('subBtn').addEventListener('click', ()=>{
+        if (S.sel.size===0) return;
+        S.answered = true;
+        S.picks[S.cur] = [...S.sel];
+        S.scores[S.cur] = check(q, S.sel);
+        render();
+      });
+    }
+  }
+
+  if (el('nxtBtn')) el('nxtBtn').addEventListener('click', ()=>{
+    S.cur++; S.answered=false; S.sel=null;
+    if (S.cur>=Q.length) S.screen='score';
+    render();
+  });
+  if (el('rstBtn')) el('rstBtn').addEventListener('click', ()=>{
+    S={screen:'quiz',cur:0,answered:false,sel:null,scores:[],picks:[]};
+    render();
+  });
+  if (el('dlBtn')) el('dlBtn').addEventListener('click', buildPDF);
+}
+
+function stripTags(s){ return String(s).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&'); }
+
+function loadScript(src){
+  return new Promise((resolve, reject)=>{
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = ()=>reject(new Error('failed '+src));
+    document.head.appendChild(s);
+  });
+}
+
+async function ensureJsPDF(){
+  if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+  const cdns = [
+    "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+    "https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js",
+    "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"
+  ];
+  for (const url of cdns){
+    try { await loadScript(url); if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF; }
+    catch(e){ /* try next */ }
+  }
+  return null;
+}
+
+async function buildPDF(){
+  const btn = document.getElementById('dlBtn');
+  const orig = btn ? btn.textContent : '';
+  if (btn){ btn.textContent = 'Preparing your PDF…'; btn.disabled = true; }
+  let JsPDF = null;
+  try { JsPDF = await ensureJsPDF(); } catch(e){ JsPDF = null; }
+  if (!JsPDF){
+    if (btn){ btn.textContent = orig; btn.disabled = false; }
+    printFallback();   // opens a printable page -> user saves as PDF
+    return;
+  }
+  try { renderPDF(JsPDF); }
+  finally { if (btn){ btn.textContent = orig; btn.disabled = false; } }
+}
+
+function renderPDF(JsPDF){
+  const doc = new JsPDF({ unit:'pt', format:'a4' });
+  const PW = doc.internal.pageSize.getWidth();
+  const PH = doc.internal.pageSize.getHeight();
+  const M = 44, W = PW - M*2;
+  let y = M;
+  const GREEN=[27,67,50], MID=[45,106,79], MUT=[107,114,128];
+
+  function need(h){ if (y + h > PH - M){ doc.addPage(); y = M; } }
+  function text(str, o){
+    o = o || {};
+    const size=o.size||10, style=o.style||'normal', color=o.color||GREEN, gap=(o.gap==null?4:o.gap), indent=o.indent||0, bullet=o.bullet||null;
+    doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(color[0],color[1],color[2]);
+    const x = M + indent + (bullet?14:0);
+    const lines = doc.splitTextToSize(stripTags(str), W - indent - (bullet?14:0));
+    lines.forEach(function(ln,idx){
+      need(size+gap);
+      if (bullet && idx===0){ doc.setFont('helvetica','bold'); doc.text(bullet, M+indent, y); doc.setFont('helvetica',style); }
+      doc.text(ln, x, y); y += size + gap;
+    });
+  }
+  function rule(){ need(12); doc.setDrawColor(214); doc.line(M, y, M+W, y); y += 12; }
+  function heading(str){ y += 8; need(28); doc.setFillColor(27,67,50); doc.rect(M, y-12, W, 22, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(255,255,255);
+    doc.text(stripTags(str).toUpperCase(), M+8, y+3); y += 24; }
+
+  // Title band
+  doc.setFillColor(27,67,50); doc.rect(0,0,PW,92,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(19); doc.setTextColor(255,255,255);
+  doc.text('SELCO AI Quiz - My Results & Guide', M, 44);
+  const right = S.scores.filter(function(s){return s===true||s==='okroute';}).length;
+  const partial = S.scores.filter(function(s){return s==='partial';}).length;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(183,228,199);
+  doc.text('Score: '+right+' / '+Q.length+' right'+(partial?(' (+'+partial+' partial)'):''), M, 66);
+  doc.text(new Date().toDateString(), M, 80);
+  y = 120;
+
+  // Per-question
+  heading('Your answers & the best practice for each');
+  Q.forEach(function(q,i){
+    const picks = S.picks[i] || [];
+    const correctArr = Array.isArray(q.correct)? q.correct : [q.correct];
+    const ok = q.okAlso || [];
+    const yourTxt = picks.length ? picks.map(function(p){return stripTags(q.opts[p]);}).join('  /  ') : '(not answered)';
+    const bestTxt = correctArr.map(function(c){return stripTags(q.opts[c]);}).join('  /  ');
+    const sc = S.scores[i];
+    const mark = (sc===true||sc==='okroute')?'[correct]': sc==='partial'?'[partial]':'[review]';
+
+    need(46);
+    text('Q'+(i+1)+'. '+q.usecase+'   '+mark, {size:11, style:'bold', color:MID, gap:3});
+    text(q.q, {size:9.5, color:GREEN, gap:3});
+    text('Your answer: '+yourTxt, {size:9, color:MUT, gap:3});
+    text('Best answer: '+bestTxt + (ok.length?'   (doing it yourself is also fine)':''), {size:9, color:MUT, gap:4});
+    text('Before AI - '+q.steps.pre, {size:9, gap:3, bullet:'1'});
+    text('With AI - '+q.steps.ai, {size:9, gap:3, bullet:'2'});
+    text('After AI - '+q.steps.post, {size:9, gap:3, bullet:'3'});
+    text('Prompt to try: '+q.prompt, {size:9, style:'italic', color:MID, gap:3});
+    rule();
+  });
+
+  // Cheat sheet
+  heading('Which AI for what');
+  CHEAT.forEach(function(c){
+    text(c.need+'  ->  '+c.tool, {size:10, style:'bold', color:MID, gap:2});
+    text(c.why, {size:9, gap:2});
+    text('Prompt: '+c.prompt, {size:9, style:'italic', color:MUT, gap:6});
+  });
+  text('Remember: Consensus finds evidence, Perplexity finds information, Claude improves your thinking, ChatGPT produces your outputs, Gemini Pro / Sarvam AI work across languages and media. Claude improves thinking; ChatGPT improves outputs.', {size:9, style:'italic', color:MID, gap:5});
+
+  // Free vs paid
+  heading('Free vs paid - what you actually pay for');
+  FREEPAID.forEach(function(f){
+    text(f.tool, {size:10, style:'bold', color:MID, gap:2});
+    text('Free - '+f.free, {size:9, gap:2});
+    text('Paid - '+f.paid, {size:9, color:MUT, gap:6});
+  });
+
+  // Team rule
+  heading('A simple SELCO team rule');
+  TEAMRULE.forEach(function(t){ text(stripTags(t.team)+':  '+t.stack, {size:9.5, gap:5, bullet:'-'}); });
+
+  // Non-negotiables
+  heading('The non-negotiables');
+  TAKEAWAYS.forEach(function(t,n){ text(t, {size:9.5, gap:5, bullet:String(n+1)}); });
+
+  y += 8; text('Questions, or a use case you want to learn? Write to '+CONTACT_EMAIL, {size:9, style:'italic', color:MID});
+
+  doc.save('SELCO-AI-quiz-results.pdf');
+}
+
+function printFallback(){
+  const esc = s => stripTags(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const right = S.scores.filter(s=>s===true||s==='okroute').length;
+  const partial = S.scores.filter(s=>s==='partial').length;
+  let html = '<h1>SELCO AI Quiz — My Results &amp; Guide</h1>';
+  html += '<p class="meta">Score: '+right+' / '+Q.length+' right'+(partial?(' (+'+partial+' partial)'):'')+' · '+new Date().toDateString()+'</p>';
+
+  html += '<h2>Your answers &amp; the best practice for each</h2>';
+  Q.forEach((q,i)=>{
+    const picks = S.picks[i] || [];
+    const correctArr = Array.isArray(q.correct)? q.correct : [q.correct];
+    const ok = q.okAlso || [];
+    const yourTxt = picks.length ? picks.map(p=>esc(q.opts[p])).join(' / ') : '(not answered)';
+    const bestTxt = correctArr.map(c=>esc(q.opts[c])).join(' / ');
+    const sc = S.scores[i];
+    const mark = (sc===true||sc==='okroute')?'correct': sc==='partial'?'partial':'review';
+    html += '<div class="q"><div class="qh">Q'+(i+1)+'. '+esc(q.usecase)+' <span class="'+mark+'">['+mark+']</span></div>';
+    html += '<div class="qt">'+esc(q.q)+'</div>';
+    html += '<p><b>Your answer:</b> '+yourTxt+'</p>';
+    html += '<p><b>Best answer:</b> '+bestTxt+(ok.length?' (doing it yourself is also fine)':'')+'</p>';
+    html += '<p><b>1 · Before AI</b> — '+esc(q.steps.pre)+'</p>';
+    html += '<p><b>2 · With AI</b> — '+esc(q.steps.ai)+'</p>';
+    html += '<p><b>3 · After AI</b> — '+esc(q.steps.post)+'</p>';
+    html += '<p class="pr"><b>Prompt to try:</b> '+esc(q.prompt)+'</p></div>';
+  });
+
+  html += '<h2>Which AI for what</h2><table><tr><th>Need</th><th>Best tool</th><th>Why</th><th>Suggested prompt</th></tr>';
+  CHEAT.forEach(c=>{ html += '<tr><td>'+esc(c.need)+'</td><td>'+esc(c.tool)+'</td><td>'+esc(c.why)+'</td><td>'+esc(c.prompt)+'</td></tr>'; });
+  html += '</table>';
+
+  html += '<h2>Free vs paid</h2><table><tr><th>Tool</th><th>Free version – good for</th><th>Paid version – useful when you need</th></tr>';
+  FREEPAID.forEach(f=>{ html += '<tr><td>'+esc(f.tool)+'</td><td>'+esc(f.free)+'</td><td>'+esc(f.paid)+'</td></tr>'; });
+  html += '</table>';
+
+  html += '<h2>A simple SELCO team rule</h2><ul>';
+  TEAMRULE.forEach(t=>{ html += '<li><b>'+esc(t.team)+':</b> '+esc(t.stack)+'</li>'; });
+  html += '</ul>';
+
+  html += '<h2>The non-negotiables</h2><ol>';
+  TAKEAWAYS.forEach(t=>{ html += '<li>'+esc(t)+'</li>'; });
+  html += '</ol>';
+  html += '<p class="meta">Questions, or a use case you want to learn? Write to '+CONTACT_EMAIL+'</p>';
+
+  const css = '<style>'
+    + 'body{font-family:Georgia,serif;color:#111;max-width:760px;margin:24px auto;padding:0 24px;line-height:1.5}'
+    + 'h1{color:#1B4332;font-size:21px;margin-bottom:4px}h2{color:#2D6A4F;border-top:2px solid #2D6A4F;padding-top:10px;margin-top:24px;font-size:14px}'
+    + '.meta{color:#666;font-size:10.5px}.q{border-bottom:1px solid #ddd;padding:10px 0}.qh{font-weight:bold;color:#2D6A4F}.qt{margin:4px 0;font-style:italic}'
+    + 'p{margin:4px 0;font-size:11.5px}.pr{color:#2D6A4F}'
+    + '.correct{color:#065F46}.partial{color:#92400E}.review{color:#991B1B}'
+    + 'table{border-collapse:collapse;width:100%;font-size:10.5px;margin:8px 0}th,td{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top}th{background:#1B4332;color:#fff}'
+    + 'ol,ul{font-size:11.5px}@media print{body{margin:0}}'
+    + '</style>';
+  const w = window.open('', '_blank');
+  if (!w){ alert('Please allow pop-ups to download your results, then tap the button again.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>SELCO AI Quiz — My Results</title>'+css+'</head><body>'+html
+    + '<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>');
+  w.document.close();
+}
+
+render();
+</script>
+</body>
+</html>
